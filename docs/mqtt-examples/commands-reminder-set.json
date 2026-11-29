@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "msg_id": "srv-0001",
+  "msg_id": "srv-000001",
   "cmd": "reminder_set",
   "data": {
     "reminder_id": "r-12",

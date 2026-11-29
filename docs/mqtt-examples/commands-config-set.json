@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "msg_id": "srv-0003",
+  "msg_id": "srv-000003",
   "cmd": "config_set",
   "data": {
     "location_interval_s": 120

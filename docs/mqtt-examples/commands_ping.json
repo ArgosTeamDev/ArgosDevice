@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "msg_id": "srv-0004",
+  "msg_id": "srv-000004",
   "cmd": "ping",
   "data": {}
 }
