@@ -70,3 +70,180 @@ Suscripciones:
 | `low_battery` | La batería bajó del umbral | `{ "battery_pct": 15 }` |
  
 El backend solo crea una alerta para el cuidador con `fall_confirmed` y con `sos`. `fall_detected` se guarda para el historial.
+
+### 4.2 Ubicación: `wristband/{device_code}/location`
+
+```json
+{
+  "v": 1,
+  "msg_id": "a1b2c3d4e5f6-000043",
+  "ts": "2026-11-28T06:15:00Z",
+  "lat": 0.0,
+  "lon": 0.0,
+  "accuracy_m": 0,
+  "fix": true
+}
+```
+ 
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `lat`, `lon` | número o `null` | sí | Coordenadas. `null` cuando `fix` es `false` |
+| `accuracy_m` | número o `null` | sí | Precisión estimada en metros |
+| `fix` | booleano | sí | `true` si el GPS tiene una posición válida |
+ 
+Los valores del ejemplo son marcadores. La frecuencia de envío está **por definir** (ver decisiones abiertas).
+ 
+### 4.3 Estado: `wristband/{device_code}/status` (retained)
+ 
+```json
+{
+  "v": 1,
+  "ts": "2026-11-28T06:15:00Z",
+  "online": true,
+  "battery_pct": 0,
+  "wifi_rssi_dbm": 0,
+  "firmware": "0.1.0"
+}
+```
+ 
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `online` | booleano | sí | `true` cuando está conectada |
+| `battery_pct` | entero | si `online` | De 0 a 100 |
+| `wifi_rssi_dbm` | entero | si `online` | Intensidad de la señal |
+| `firmware` | texto | si `online` | Versión semántica |
+ 
+**Last Will (se registra al conectarse):**
+ 
+- Topic: `wristband/{device_code}/status`
+- Mensaje: `{ "v": 1, "online": false }`
+- QoS 1, retained: sí
+El broker lo publica si la pulsera se desconecta sin avisar. Al reconectarse, la pulsera publica su estado con `online: true`, que reemplaza el mensaje retenido.
+ 
+### 4.4 Comandos: `wristband/{device_code}/commands`
+ 
+```json
+{
+  "v": 1,
+  "msg_id": "srv-0001",
+  "cmd": "reminder_set",
+  "data": {
+    "reminder_id": "r-12",
+    "time": "08:00",
+    "text": "Medication",
+    "repeat": "daily"
+  }
+}
+```
+ 
+| `cmd` | Para qué | `data` |
+|---|---|---|
+| `reminder_set` | Crear o actualizar un recordatorio | `reminder_id`, `time` (`HH:MM`, hora local), `text`, `repeat` (`once`, `daily`, `weekly`) |
+| `reminder_delete` | Eliminar un recordatorio | `reminder_id` |
+| `config_set` | Cambiar parámetros | por ejemplo `location_interval_s` |
+| `ping` | Comprobar que la pulsera responde | `{}` |
+ 
+La geocerca la evalúa el **backend**, así que por ahora no hay un comando de geocerca hacia la pulsera.
+ 
+### 4.5 Respuestas: `wristband/{device_code}/responses`
+ 
+```json
+{
+  "v": 1,
+  "ref_msg_id": "srv-0001",
+  "ok": true
+}
+```
+ 
+Si falla:
+ 
+```json
+{
+  "v": 1,
+  "ref_msg_id": "srv-0001",
+  "ok": false,
+  "error": { "code": "invalid_data", "message": "time must be HH:MM" }
+}
+```
+ 
+| `error.code` | Significado |
+|---|---|
+| `unknown_command` | El `cmd` no está soportado |
+| `invalid_data` | Faltan campos o están mal formados |
+| `storage_full` | La pulsera no puede guardar más recordatorios |
+| `busy` | No puede procesarlo ahora; reintentar más tarde |
+ 
+## 5. Comportamiento de la entrega
+ 
+| Regla | Detalle |
+|---|---|
+| Duplicados | Con QoS 1 un mensaje puede llegar dos veces. El backend guarda `msg_id` (único) e ignora los repetidos |
+| Sin conexión | Sin red, la pulsera guarda los eventos y los publica en orden al reconectarse. Máximo de eventos guardados: **por definir**. Los puntos de `location` viejos pueden descartarse |
+| Orden | No está garantizado entre topics. El backend ordena por `ts` |
+| Sesión persistente | La pulsera se conecta con `clean_session = false`, para que el broker conserve los comandos pendientes mientras está desconectada |
+| Vencimiento de comandos | Un comando sin confirmación en un plazo **por definir** se marca como fallido en el backend |
+| Keep-alive | **Por definir** (afecta la batería y qué tan rápido se dispara el Last Will) |
+| Reintentos | La pulsera vuelve a publicar un evento sin confirmar en la siguiente conexión (QoS 1 lo resuelve a nivel de protocolo) |
+ 
+## 6. Seguridad
+ 
+| Tema | Regla |
+|---|---|
+| Transporte | TLS entre pulsera, backend y broker (puerto 8883). El puerto 1883 sin cifrado solo en desarrollo local |
+| Autenticación | Un usuario del broker por pulsera: usuario = `device_code`, con su propia clave. El backend tiene su usuario |
+| Autorización (ACL) | Una pulsera solo puede publicar en sus propios `events`, `location`, `status` y `responses`, y leer su propio `commands`. El backend puede leer todos los topics de pulseras y publicar en `commands` |
+| Privacidad | Sin datos personales en los mensajes. Periodo de retención de la ubicación: **por definir** |
+ 
+Ejemplo de ACL de Mosquitto (usuario = `device_code`):
+ 
+```
+# Backend
+user backend
+topic read  wristband/+/events
+topic read  wristband/+/location
+topic read  wristband/+/status
+topic read  wristband/+/responses
+topic write wristband/+/commands
+ 
+# Pulseras (el patrón %u es el usuario, que es el device_code)
+pattern write wristband/%u/events
+pattern write wristband/%u/location
+pattern write wristband/%u/status
+pattern write wristband/%u/responses
+pattern read  wristband/%u/commands
+```
+ 
+## 7. Versionado y proceso de cambios
+ 
+1. Los cambios que solo agregan (un campo opcional, un tipo de evento nuevo) mantienen `v: 1`. Quien recibe debe ignorar los campos que no conoce.
+2. Los cambios que rompen compatibilidad (renombrar o quitar un campo, cambiar su significado) aumentan `v`. El backend soporta la versión anterior hasta que todas las pulseras se actualicen.
+3. Todo cambio pasa por un pull request que actualiza este archivo, los ejemplos de `docs/mqtt-examples/` y, cuando exista, los tipos compartidos de `packages/contract/`.
+4. Ambos equipos aprueban antes de mezclar.
+## 8. Ejemplos de prueba
+ 
+Cada tipo de mensaje tiene un JSON de muestra en `docs/mqtt-examples/` (por ejemplo `event-sos.json`, `location-fix.json`, `status-online.json`). El simulador de pulsera en `simulator/` los publica, y las pruebas del backend los usan como datos de entrada.
+ 
+Prueba manual rápida con el broker local:
+ 
+```bash
+# Terminal 1: escuchar todo lo que mandan todas las pulseras
+docker compose exec mosquitto mosquitto_sub -t "wristband/#" -v
+ 
+# Terminal 2: publicar un SOS
+docker compose exec mosquitto mosquitto_pub \
+  -t "wristband/a1b2c3d4e5f6/events" -q 1 \
+  -m '{"v":1,"msg_id":"a1b2c3d4e5f6-000001","type":"sos","ts":"2026-11-28T06:15:00Z","data":{}}'
+```
+ 
+## 9. Decisiones abiertas
+ 
+| # | Decisión | Propuesta | Responsable |
+|---|---|---|---|
+| 1 | Prefijo de los topics y nombre del proyecto | `wristband/` por ahora | Equipo |
+| 2 | Intervalo de envío de la ubicación | Medir primero la batería | Hardware |
+| 3 | Máximo de eventos guardados sin conexión | Depende de la memoria de la pulsera | Hardware |
+| 4 | Keep-alive y vencimiento de comandos | Definir tras las primeras pruebas | Ambos |
+| 5 | Periodo de retención de la ubicación | Definir junto con la política de privacidad | Software |
+| 6 | Geocerca evaluada en el backend o en la pulsera | Backend (más simple) | Ambos |
+| 7 | Cómo se vincula una pulsera nueva con una persona | `device_code` impreso o en QR, ingresado en la app | Ambos |
+ 
