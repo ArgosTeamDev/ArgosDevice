@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "msg_id": "srv-0001",
+  "cmd": "reminder_set",
+  "data": {
+    "reminder_id": "r-12",
+    "time": "08:00",
+    "text": "Medication",
+    "repeat": "daily"
+  }
+}

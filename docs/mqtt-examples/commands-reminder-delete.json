@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "msg_id": "srv-0002",
+  "cmd": "reminder_delete",
+  "data": {
+    "reminder_id": "r-12"
+  }
+}
