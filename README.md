@@ -2,7 +2,7 @@
 
 Pulsera de monitoreo para adultos mayores que detecta caídas, permite pedir ayuda con un botón SOS y avisa a sus cuidadores a través de una app.
 
-> Estado: prototipo en desarrollo (proyecto acádemico).
+> Estado: prototipo en desarrollo (proyecto académico).
 
 ## Qué hace
 
@@ -21,3 +21,5 @@ Pulsera (ESP32-C3) ↔ Broker MQTT (Mosquitto) ↔ Back-End (NestJS) ↔ App (Ex
   <source media="(prefers-color-scheme: light)" srcset="docs/img/architecture-light.png">
   <img alt="Arquitectura del sistema" src="docs/img/architecture-light.png">
 </picture>
+
+> © 2026 Argos Team. Todos los derechos reservados. El código se publica con fines de consulta y portafolio.
