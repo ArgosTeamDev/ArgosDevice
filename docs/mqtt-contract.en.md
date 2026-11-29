@@ -135,7 +135,7 @@ The broker publishes it if the wristband disconnects without warning. When it re
 ```json
 {
   "v": 1,
-  "msg_id": "srv-0001",
+  "msg_id": "srv-000001",
   "cmd": "reminder_set",
   "data": {
     "reminder_id": "r-12",
@@ -160,7 +160,7 @@ The geofence is evaluated by the **backend**, so for now there is no geofence co
 ```json
 {
   "v": 1,
-  "ref_msg_id": "srv-0001",
+  "ref_msg_id": "srv-000001",
   "ok": true
 }
 ```
@@ -170,7 +170,7 @@ On failure:
 ```json
 {
   "v": 1,
-  "ref_msg_id": "srv-0001",
+  "ref_msg_id": "srv-000001",
   "ok": false,
   "error": { "code": "invalid_data", "message": "time must be HH:MM" }
 }

@@ -4,6 +4,6 @@
   "type": "fall_confirmed",
   "ts": "2026-11-28T06:15:00Z",
   "data": {
-    "cancel_window_s": 20
+    "ref_msg_id": "a1b2c3d4e5f6-000042"
   }
 }
