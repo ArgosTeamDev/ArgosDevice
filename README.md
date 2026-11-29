@@ -1,3 +1,5 @@
+🇪🇸 Español | 🇬🇧 [English](README.en.md)
+
 # Argos Device
 
 Pulsera de monitoreo para adultos mayores que detecta caídas, permite pedir ayuda con un botón SOS y avisa a sus cuidadores a través de una app.
@@ -14,7 +16,7 @@ Pulsera de monitoreo para adultos mayores que detecta caídas, permite pedir ayu
 
 ## Arquitectura
 
-Pulsera (ESP32-C3) ↔ Broker MQTT (Mosquitto) ↔ Back-End (NestJS) ↔ App (Expo)
+Pulsera (ESP32-C3) ↔ Broker MQTT (Mosquitto) ↔ Backend (NestJS) ↔ App (Expo)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/architecture-dark.png">
@@ -22,4 +24,6 @@ Pulsera (ESP32-C3) ↔ Broker MQTT (Mosquitto) ↔ Back-End (NestJS) ↔ App (Ex
   <img alt="Arquitectura del sistema" src="docs/img/architecture-light.png">
 </picture>
 
-> © 2026 Argos Team. Todos los derechos reservados. El código se publica con fines de consulta y portafolio.
+## Licencia
+
+Este proyecto se publica bajo la licencia [PolyForm Noncommercial 1.0.0](LICENSE): puedes consultarlo, estudiarlo y usarlo con fines no comerciales. El uso comercial requiere permiso del equipo.
